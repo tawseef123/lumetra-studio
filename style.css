@@ -4047,3 +4047,18 @@ body[data-theme="dark"] .pixel-tint-dark,body[data-theme="light"] .pixel-bg-ligh
 .pixel-icon{left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;z-index:2}
 @media(max-width:760px){.pixel-switch{--pw:76px;--ph:44px;--pk:36px;width:76px;height:44px;flex-basis:76px}.pixel-thumb{width:36px;height:36px}body[data-theme="light"] .pixel-thumb{translate:32px 0}.pixel-glass{border-radius:11px}.pixel-track,.pixel-track:before{border-radius:17px}}
 @media(prefers-reduced-motion:reduce){.pixel-switch *{transition-duration:.01ms!important}}
+
+
+/* V18.1 — contain theme-switch glow within the button */
+.pixel-switch{
+  overflow:hidden!important;
+  border-radius:18px!important;
+  isolation:isolate;
+}
+.pixel-switch:focus-visible{
+  outline:none!important;
+  box-shadow:inset 0 0 0 2px #8b93ff!important;
+}
+@media(max-width:760px){
+  .pixel-switch{border-radius:17px!important;}
+}
