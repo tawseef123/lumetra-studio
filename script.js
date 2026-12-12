@@ -91,31 +91,27 @@ if(menu&&nav){
 })();
 
 
-// Persistent dark/light theme rocker switch
+// V18.0 — Pixel-art animated theme switch integrated with Lumetra theme preference
 (()=>{
-  const body=document.body;
-  const toggle=document.getElementById('themeToggle');
-  if(!toggle)return;
-  const apply=theme=>{
-    const light=theme==='light';
-    body.dataset.theme=light?'light':'dark';
-    toggle.setAttribute('aria-checked',String(light));
-    toggle.setAttribute('aria-label',light?'Light theme active. Switch to dark theme':'Dark theme active. Switch to light theme');
-    toggle.setAttribute('title',light?'Switch to dark theme':'Switch to light theme');
-    const meta=document.querySelector('meta[name="theme-color"]');
-    if(meta)meta.content=light?'#E1E4EA':'#020b1d';
-  };
-  let saved='dark';
-  try{saved=localStorage.getItem('lumetra-theme')||'dark'}catch(e){}
-  apply(saved==='light'?'light':'dark');
-  toggle.addEventListener('click',()=>{
-    const next=body.dataset.theme==='light'?'dark':'light';
-    apply(next);
-    try{localStorage.setItem('lumetra-theme',next)}catch(e){}
-  });
+const body=document.body,btn=document.getElementById('themeToggle');if(!btn)return;
+const cv=btn.querySelector('.pixel-icon'),ctx=cv&&cv.getContext('2d');if(!ctx)return;
+const S=96,C=2.8,D=2.3,duration=1000,split=.3,dpr=Math.min(devicePixelRatio||1,2);
+cv.width=cv.height=S*dpr;ctx.scale(dpr,dpr);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,L=[243,243,250],M=[160,160,178],I=[52,52,56],P=(x,y,c,a=1)=>({x,y,c,a});
+const moon=[];for(let y=-8;y<=8;y++)for(let x=-8;x<=8;x++){if(Math.hypot(x+1,y-1)>6.4)continue;if(Math.hypot(x-1.8,y+1.8)>5.6)moon.push(P(x,y,L));else if(((x+y)&1)===0)moon.push(P(x,y,M,.35))}
+[[7,-5],[6,-5],[8,-5],[7,-6],[7,-4]].forEach(([x,y])=>moon.push(P(x,y,L,.95)));[[5,-8],[8,-1]].forEach(([x,y])=>moon.push(P(x,y,L,.7)));
+const sun=[];for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++)if(Math.hypot(x,y)<=4.4)sun.push(P(x,y,I));
+for(const k of [7,8,9])[[k,0],[-k,0],[0,k],[0,-k]].forEach(([x,y])=>sun.push(P(x,y,I,.85)));
+for(const k of [5,6])[[k,k],[-k,k],[k,-k],[-k,-k]].forEach(([x,y])=>sun.push(P(x,y,I,.85)));
+const lerp=(a,b,t)=>a+(b-a)*t,out=t=>1-(1-t)**3,ease=t=>t<.5?4*t**3:1-(-2*t+2)**3/2,sort=a=>[...a].sort((p,q)=>Math.atan2(p.y,p.x)-Math.atan2(q.y,q.x)||Math.hypot(p.x,p.y)-Math.hypot(q.x,q.y));
+function build(from,to){const A=sort(from),B=sort(to),n=Math.max(A.length,B.length),ua=new Set(),ub=new Set();return Array.from({length:n},(_,i)=>{const ai=Math.floor(i*A.length/n),bi=Math.floor(i*B.length/n),p=A[ai],q=B[bi],sa=ua.has(ai)?0:p.a,ea=ub.has(bi)?0:q.a;ua.add(ai);ub.add(bi);const ang=Math.random()*Math.PI*2,r=14+Math.random()*30;return{sx:p.x*C,sy:p.y*C,ex:q.x*C,ey:q.y*C,mx:Math.cos(ang)*r,my:Math.sin(ang)*r,sc:p.c,ec:q.c,sa,ea,delay:Math.random()*.12}})}
+let dots=[],raf=0,shape;
+function draw(t){ctx.clearRect(0,0,S,S);for(const p of dots){const u=Math.min(1,Math.max(0,(t-p.delay)/(1-p.delay)));let x,y;if(u<split){const k=out(u/split);x=lerp(p.sx,p.mx,k);y=lerp(p.sy,p.my,k)}else{const k=ease((u-split)/(1-split));x=lerp(p.mx,p.ex,k);y=lerp(p.my,p.ey,k)}const k=ease(u),alpha=lerp(p.sa,p.ea,k);if(alpha<=.01)continue;const color=p.sc.map((v,i)=>Math.round(lerp(v,p.ec[i],k))).join(',');ctx.fillStyle='rgba('+color+','+alpha+')';ctx.fillRect(S/2+x-D/2,S/2+y-D/2,D,D)}}
+function apply(theme,animate=true){const light=theme==='light';body.dataset.theme=light?'light':'dark';btn.setAttribute('aria-checked',String(light));btn.setAttribute('aria-label',light?'Light theme active. Switch to dark theme':'Dark theme active. Switch to light theme');btn.title=light?'Switch to dark theme':'Switch to light theme';const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=light?'#E1E4EA':'#020b1d';const from=shape;shape=light?sun:moon;cancelAnimationFrame(raf);dots=build(from||shape,shape);if(!animate||reduced||!from){draw(1);return}const t0=performance.now();(function step(now){const t=Math.min(1,(now-t0)/duration);draw(t);if(t<1)raf=requestAnimationFrame(step)})(t0)}
+let saved='dark';try{saved=localStorage.getItem('lumetra-theme')||'dark'}catch(e){}apply(saved==='light'?'light':'dark',false);
+btn.addEventListener('click',()=>{const next=body.dataset.theme==='light'?'dark':'light';apply(next);try{localStorage.setItem('lumetra-theme',next)}catch(e){}document.dispatchEvent(new CustomEvent('themechange',{detail:{theme:next}}))});
 })();
  
-
 // V4.0 — Keep the navigation item selected for the visible homepage segment
 // and keep Portfolio / Assets selected on their dedicated pages.
 (()=>{
